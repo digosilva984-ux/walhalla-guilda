@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>WALHALLA - Controle</title>
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: black;
+    color: white;
+    text-align: center;
+}
+
+.login {
+    margin-top: 100px;
+}
+
+input {
+    padding: 8px;
+    margin: 5px;
+    border-radius: 8px;
+    border: none;
+}
+
+button {
+    padding: 8px 15px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.member {
+    background: #111;
+    margin: 10px;
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.bolinha {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-block;
+    margin: 3px;
+    cursor: pointer;
+}
+
+.verde { background: #00ff00; }
+.vermelho { background: red; }
+
+.hidden { display: none; }
+
+img {
+    width: 200px;
+    margin-top: 20px;
+}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="login">
+    <h2>Login WALHALLA</h2>
+    <input type="text" id="user" placeholder="Usuário"><br>
+    <input type="password" id="pass" placeholder="Senha"><br>
+    <button onclick="login()">Entrar</button>
+</div>
+
+<div id="panel" class="hidden">
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..." id="logo">
+    <h1>WALHALLA</h1>
+    <h3 id="role"></h3>
+
+    <div id="adminArea">
+        <input type="text" id="nick" placeholder="Nick">
+        <input type="text" id="id" placeholder="ID">
+        <input type="text" id="phone" placeholder="Telefone">
+        <button onclick="addMember()">Adicionar</button>
+    </div>
+
+    <div id="members"></div>
+</div>
+
+<script>
+const users = {
+    "Diegoy": { password: "Walhalla@2026", role: "Dono" },
+    "LiderWal": { password: "Lider@123", role: "Líder" },
+    "CoWal": { password: "Co@123", role: "Co-líder" }
+};
+
+let currentUser = null;
+let members = JSON.parse(localStorage.getItem("walMembers")) || [];
+
+function login() {
+    const u = document.getElementById("user").value;
+    const p = document.getElementById("pass").value;
+
+    if (users[u] && users[u].password === p) {
+        currentUser = users[u];
+        document.getElementById("loginScreen").classList.add("hidden");
+        document.getElementById("panel").classList.remove("hidden");
+        document.getElementById("role").innerText = "Cargo: " + currentUser.role;
+        render();
+    } else {
+        alert("Login inválido");
+    }
+}
+
+function save() {
+    localStorage.setItem("walMembers", JSON.stringify(members));
+}
+
+function addMember() {
+    if (currentUser.role === "Co-líder") {
+        alert("Co-líder não pode adicionar membros.");
+        return;
+    }
+
+    const nick = document.getElementById("nick").value;
+    const id = document.getElementById("id").value;
+    const phone = document.getElementById("phone").value;
+
+    if (!nick) return;
+
+    members.push({
+        nick,
+        id,
+        phone,
+        pontos: Array(10).fill(true)
+    });
+
+    save();
+    render();
+}
+
+function render() {
+    const container = document.getElementById("members");
+    container.innerHTML = "";
+
+    members.forEach((m, index) => {
+        const div = document.createElement("div");
+        div.className = "member";
+
+        const title = document.createElement("h3");
+        title.innerText = m.nick;
+
+        const details = document.createElement("div");
+        details.className = "hidden";
+
+        title.onclick = () => {
+            details.classList.toggle("hidden");
+        };
+
+        details.innerHTML += `<p>ID: ${m.id}</p>`;
+        details.innerHTML += `<p>Telefone: ${m.phone}</p>`;
+
+        m.pontos.forEach((p, i) => {
+            const bola = document.createElement("div");
+            bola.className = "bolinha " + (p ? "verde" : "vermelho");
+
+            bola.onclick = () => {
+                m.pontos[i] = false;
+                save();
+                render();
+            };
+
+            details.appendChild(bola);
+        });
+
+        if (currentUser.role === "Dono" || currentUser.role === "Líder") {
+            const removeBtn = document.createElement("button");
+            removeBtn.innerText = "Remover";
+            removeBtn.onclick = () => {
+                members.splice(index, 1);
+                save();
+                render();
+            };
+            details.appendChild(document.createElement("br"));
+            details.appendChild(removeBtn);
+        }
+
+        div.appendChild(title);
+        div.appendChild(details);
+        container.appendChild(div);
+    });
+}
+</script>
+
+</body>
+</html>
